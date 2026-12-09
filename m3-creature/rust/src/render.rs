@@ -172,6 +172,28 @@ impl Draw {
                 2.,
             );
             self.habitat(h, w.fan);
+            // Wild rooftop tendrils follow the metal edges, as if the machines
+            // have become a trellis for the next ecosystem.
+            for side in [-1., 1.] {
+                let base = V::new(h.p.x + side * 73., -4., h.p.z + 24.);
+                let tip = V::new(h.p.x + side * 83., h.p.y - 74., h.p.z + 21.);
+                let mut previous = base;
+                for step in 1..=9 {
+                    let t = step as f32 / 9.;
+                    let p = V::new(
+                        mix(base.x, tip.x, t) + (t * TAU * 1.6).sin() * 5.,
+                        mix(base.y, tip.y, t),
+                        mix(base.z, tip.z, t) + (t * TAU * 1.3).cos() * 3.,
+                    );
+                    self.rod(previous, p, 0.9, [56., 144., 117.]);
+                    if step % 2 == 0 {
+                        self.ball(p.add(V::new(side * 6., -2., 2.)), 5.,
+                            V::new(1.8, 0.35, 0.6), [103., 207., 154.]);
+                    }
+                    previous = p;
+                }
+                self.ball(tip, 4.5, V::new(1., 1., 1.), [232., 194., 114.]);
+            }
         }
         // Airborne luminous spores remain sparse so the small creature stays legible.
         for i in 0..32 {
@@ -179,7 +201,7 @@ impl Draw {
             let x = (f * 83.7).sin() * 345.;
             let z = (f * 31.9).cos() * 280.;
             let y = -26. - (f * 17. + w.time * (3. + w.wind * 10.)) % 120.;
-            let glow = 1.5 + (f * 2.1 + w.time * 2.).sin().abs() * 1.5;
+            let glow = 2.5 + (f * 2.1 + w.time * 2.).sin().abs() * 2.4;
             self.ball(V::new(x, y, z), glow, V::new(1., 1., 1.),
                 if i % 4 == 0 { [234., 192., 118.] } else { [106., 202., 176.] });
         }

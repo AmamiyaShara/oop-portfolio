@@ -46,7 +46,7 @@ async function setup() {
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
-    const response = await fetch("pkg/residual_city.wasm?v=22");
+    const response = await fetch("pkg/residual_city.wasm?v=23");
     if (!response.ok) throw Error("WASM " + response.status);
     const bytes = await response.arrayBuffer();
     engine = (await WebAssembly.instantiate(bytes, {})).instance.exports;
