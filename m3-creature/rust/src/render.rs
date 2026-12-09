@@ -83,6 +83,7 @@ impl Draw {
     }
     pub fn scene(&mut self, w: &World) {
         let l = w.light;
+        self.building(l);
         for i in 0..10 {
             let x = (i as f32 - 4.5) * 1000.;
             let tall = 1800. + (i * 317 % 1600) as f32;
@@ -219,6 +220,46 @@ impl Draw {
                     );
                 }
             }
+        }
+    }
+    fn building(&mut self, light: f32) {
+        // The existing roof at y=0 caps a nine-storey tower.
+        self.box_at(V::new(0., 445., 0.), V::new(780., 870., 620.), [52., 76., 91.]);
+        self.box_at(V::new(0., 892., 0.), V::new(820., 28., 660.), [38., 62., 76.]);
+        for floor in 0..9 {
+            let y = 75. + floor as f32 * 90.;
+            self.box_at(V::new(0., y + 38., 313.), V::new(786., 5., 6.), [78., 108., 116.]);
+            for col in 0..8 {
+                let x = -327. + col as f32 * 94.;
+                let lit = (floor * 17 + col * 11) % 13 == 0 && light < 0.8;
+                let glass = if lit { [159., 163., 117.] } else { [29., 56., 69.] };
+                self.box_at(V::new(x, y, 315.), V::new(53., 50., 3.), glass);
+                self.box_at(V::new(x, y, 318.), V::new(4., 52., 4.), [72., 102., 110.]);
+                self.box_at(V::new(x, y, 318.), V::new(55., 4., 4.), [72., 102., 110.]);
+            }
+            for side in [-1., 1.] {
+                for col in 0..5 {
+                    let z = -240. + col as f32 * 98.;
+                    self.box_at(V::new(side * 393., y, z), V::new(4., 51., 53.), [30., 59., 71.]);
+                    self.box_at(V::new(side * 397., y, z), V::new(5., 53., 3.), [79., 110., 113.]);
+                }
+            }
+        }
+        for side in [-1., 1.] {
+            let x = side * 307.;
+            for floor in 0..8 {
+                let y = 20. + floor as f32 * 95.;
+                let a = V::new(x + (floor as f32 * 1.7).sin() * 8., y, 323.);
+                let b = V::new(x + ((floor + 1) as f32 * 1.7).sin() * 8., y + 95., 323.);
+                self.rod(a, b, 1.8, [67., 151., 122.]);
+                self.ball(a.add(V::new(side * 8., 12., 3.)), 7.,
+                    V::new(1.7, 0.4, 0.5), [96., 191., 144.]);
+            }
+        }
+        self.box_at(V::new(0., 913., 0.), V::new(1320., 14., 1120.), [37., 57., 70.]);
+        for lane in [-1., 1.] {
+            self.line(V::new(-560., 905., lane * 440.), V::new(560., 905., lane * 440.),
+                [86., 116., 118.], 1.5);
         }
     }
     fn panel(&mut self, x: f32, z: f32) {

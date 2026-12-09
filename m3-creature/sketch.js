@@ -46,7 +46,7 @@ async function setup() {
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
-    const response = await fetch("pkg/residual_city.wasm?v=23");
+    const response = await fetch("pkg/residual_city.wasm?v=24");
     if (!response.ok) throw Error("WASM " + response.status);
     const bytes = await response.arrayBuffer();
     engine = (await WebAssembly.instantiate(bytes, {})).instance.exports;
@@ -89,7 +89,7 @@ function draw() {
     width, height,
     Number($("wind-slider").value) / 100, Number($("sunlight-slider").value) / 100,
     Number($("auto-toggle").checked), Number($("auto-sun-toggle").checked),
-    Number($("individual-select").value || 1), Number($("view-individual").checked),
+    Number($("individual-select").value || 1), $("view-building").checked ? 2 : Number($("view-individual").checked),
   ];
   const speed = Number(document.querySelector('input[name="speed"]:checked')?.value || 1);
   let simulationTime = Math.min(deltaTime / 1000, 0.05) * speed;

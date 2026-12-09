@@ -98,13 +98,17 @@ pub extern "C" fn frame(
                 .find(|s| s.id == selected)
                 .unwrap_or(&a.world.seeds[0])
         });
-        let target = if focus != 0 {
+        let target = if focus == 2 {
+            V::new(0., 425., 0.)
+        } else if focus != 0 {
             V::new(seed.p.x, seed.p.y.min(-5.), seed.p.z)
         } else {
             V::new(0., -70., -25.)
         };
         let aspect = (width / height.max(1.)).max(0.1);
-        let distance = if focus != 0 {
+        let distance = if focus == 2 {
+            1800_f32.max(2200. / aspect)
+        } else if focus != 0 {
             (72. * seed.body_size()).max(26.) * (1. / aspect).max(1.)
         } else {
             970_f32.max(1100. / aspect)
