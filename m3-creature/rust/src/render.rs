@@ -87,14 +87,18 @@ impl Draw {
             let x = (i as f32 - 4.5) * 1000.;
             let tall = 1800. + (i * 317 % 1600) as f32;
             let z = -5200. - (i % 3) as f32 * 600.;
-            let c = [mix(45., 151., l), mix(57., 175., l), mix(68., 183., l)];
+            let c = [mix(32., 83., l), mix(40., 101., l), mix(67., 116., l)];
             self.box_at(V::new(x, 1800. - tall / 2., z), V::new(700., tall, 550.), c);
             for row in 0..(tall / 300.) as i32 - 1 {
                 for col in -1..=1 {
                     self.box_at(
                         V::new(x + col as f32 * 160., 1600. - row as f32 * 300., z + 286.),
                         V::new(80., 130., 4.),
-                        [c[0] * 0.8, c[1] * 0.84, c[2] * 0.88],
+                        if (row + col + i as i32) % 7 == 0 && l < 0.78 {
+                            [mix(75., 181., l), mix(123., 191., l), mix(139., 170., l)]
+                        } else {
+                            [c[0] * 0.67, c[1] * 0.72, c[2] * 0.8]
+                        },
                     );
                 }
             }
@@ -102,25 +106,25 @@ impl Draw {
         self.box_at(
             V::new(0., 12., 0.),
             V::new(800., 24., 650.),
-            [153., 163., 162.],
+            [82., 108., 122.],
         );
         self.box_at(
             V::new(0., -27., -318.),
             V::new(800., 54., 14.),
-            [186., 195., 192.],
+            [115., 138., 146.],
         );
         for x in [-393., 393.] {
             self.box_at(
                 V::new(x, -27., 0.),
                 V::new(14., 54., 650.),
-                [186., 195., 192.],
+                [115., 138., 146.],
             );
         }
         for x in (-300..=300).step_by(100) {
             self.line(
                 V::new(x as f32, -0.5, -310.),
                 V::new(x as f32, -0.5, 320.),
-                [116., 133., 136.],
+                [70., 111., 123.],
                 0.65,
             );
         }
@@ -128,7 +132,7 @@ impl Draw {
             self.line(
                 V::new(-380., -0.5, z as f32),
                 V::new(380., -0.5, z as f32),
-                [116., 133., 136.],
+                [70., 111., 123.],
                 0.65,
             );
         }
@@ -140,14 +144,14 @@ impl Draw {
                     -0.8,
                     c.z + ((j + 1) as f32 * 2.7).sin() * 4.,
                 );
-                self.line(a, b, [66., 76., 72.], 2.);
+                self.line(a, b, [46., 83., 82.], 2.);
                 if j % 2 == 0 {
-                    self.line(a, V::new(a.x + 3., -0.9, a.z + 12.), [85., 94., 86.], 1.);
+                    self.line(a, V::new(a.x + 3., -0.9, a.z + 12.), [69., 138., 108.], 1.);
                     self.rod(
                         V::new(a.x, -1., a.z),
                         V::new(a.x + 1., -4. - (i % 2) as f32, a.z),
                         0.15,
-                        [83., 120., 88.],
+                        [84., 166., 122.],
                     );
                 }
             }
@@ -168,6 +172,16 @@ impl Draw {
                 2.,
             );
             self.habitat(h, w.fan);
+        }
+        // Airborne luminous spores remain sparse so the small creature stays legible.
+        for i in 0..32 {
+            let f = i as f32;
+            let x = (f * 83.7).sin() * 345.;
+            let z = (f * 31.9).cos() * 280.;
+            let y = -26. - (f * 17. + w.time * (3. + w.wind * 10.)) % 120.;
+            let glow = 1.5 + (f * 2.1 + w.time * 2.).sin().abs() * 1.5;
+            self.ball(V::new(x, y, z), glow, V::new(1., 1., 1.),
+                if i % 4 == 0 { [234., 192., 118.] } else { [106., 202., 176.] });
         }
         if w.wind > 0.08 {
             for h in HABITATS {
@@ -222,13 +236,13 @@ impl Draw {
     fn habitat(&mut self, h: Habitat, angle: f32) {
         let x = h.p.x;
         let z = h.p.z;
-        let metal = [61., 113., 113.];
-        let steel = [151., 177., 175.];
-        let dark = [43., 64., 68.];
+        let metal = [59., 112., 120.];
+        let steel = [131., 170., 174.];
+        let dark = [31., 54., 73.];
         self.box_at(
             V::new(x, -10., z - 15.),
             V::new(180., 20., 100.),
-            [186., 195., 192.],
+            [123., 148., 156.],
         );
         if h.kind == 0 {
             self.box_at(
@@ -243,7 +257,7 @@ impl Draw {
             self.material(dark);
             self.cmd(10, &[74., 12., 32., 1.]);
             self.pop();
-            self.torus(76., 5., steel);
+            self.torus(76., 5., [126., 210., 193.]);
             self.push();
             self.rz(angle);
             for i in 0..7 {
@@ -258,7 +272,7 @@ impl Draw {
             self.pop();
             self.at(V::new(0., 0., 15.));
             for r in [30., 52., 69.] {
-                self.torus(r, 0.6, steel);
+                self.torus(r, 0.6, [151., 204., 189.]);
             }
             self.pop();
         } else if h.kind == 1 {
@@ -337,9 +351,9 @@ impl Draw {
         );
         self.scale(6. * size * burial, 6. * size * burial, 6. * size * burial);
         let body = [
-            mix(95., 113., s.wilt),
-            mix(157., 107., s.wilt),
-            mix(113., 79., s.wilt),
+            mix(109., 113., s.wilt),
+            mix(197., 107., s.wilt),
+            mix(160., 79., s.wilt),
         ];
         self.ball(V::default(), 1., V::new(1., 0.52, 0.72), body);
         if s.phase == Phase::Drifting {
@@ -373,7 +387,7 @@ impl Draw {
                 self.rx(mix(1.0, 0.10, open));
                 self.scale(s.wings, s.wings, s.wings);
                 self.cmd(15, &[]);
-                self.cmd(16, &[163., 209., 181., 145.]);
+                self.cmd(16, &[156., 236., 205., 170.]);
                 self.cmd(17, &[]);
                 for j in 0..=14 {
                     let u = j as f32 / 14.;

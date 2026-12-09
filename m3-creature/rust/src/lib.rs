@@ -114,7 +114,7 @@ pub extern "C" fn frame(
         a.draw.data.clear();
         a.draw.cmd(
             30,
-            &[mix(31., 204., l), mix(42., 225., l), mix(53., 228., l)],
+            &[mix(19., 72., l), mix(25., 95., l), mix(48., 112., l)],
         );
         a.draw.cmd(
             31,
@@ -133,14 +133,14 @@ pub extern "C" fn frame(
         );
         a.draw.cmd(
             33,
-            &[mix(80., 150., l), mix(92., 151., l), mix(110., 151., l)],
+            &[mix(66., 123., l), mix(76., 127., l), mix(103., 143., l)],
         );
         a.draw.cmd(
             34,
             &[
-                mix(95., 240., l),
-                mix(112., 225., l),
-                mix(140., 200., l),
+                mix(118., 247., l),
+                mix(128., 219., l),
+                mix(170., 167., l),
                 -0.5,
                 0.8,
                 -0.4,
