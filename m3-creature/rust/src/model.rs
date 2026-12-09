@@ -56,6 +56,15 @@ pub fn smooth(v: f32) -> f32 {
     let t = v.clamp(0., 1.);
     t * t * (3. - 2. * t)
 }
+pub fn random01(seed: u32, key: u32) -> f32 {
+    let mut n = seed ^ key.wrapping_mul(0x9E3779B9);
+    n ^= n >> 16;
+    n = n.wrapping_mul(0x7FEB352D);
+    n ^= n >> 15;
+    n = n.wrapping_mul(0x846CA68B);
+    n ^= n >> 16;
+    n as f32 / u32::MAX as f32
+}
 #[derive(Clone, Copy)]
 pub struct Habitat {
     pub p: V,
@@ -63,11 +72,11 @@ pub struct Habitat {
 }
 pub const HABITATS: [Habitat; 4] = [
     Habitat {
-        p: V::new(-230., -110., 95.),
+        p: V::new(-230., -180., 95.),
         kind: 0,
     },
     Habitat {
-        p: V::new(80., -100., 60.),
+        p: V::new(80., -100., -10.),
         kind: 0,
     },
     Habitat {
@@ -389,6 +398,7 @@ pub struct World {
     pub wind: f32,
     pub light: f32,
     pub fan: f32,
+    pub visual_seed: u32,
 }
 impl Default for World {
     fn default() -> Self {
@@ -399,6 +409,7 @@ impl Default for World {
             wind: 0.35,
             light: 0.72,
             fan: 0.,
+            visual_seed: 1,
         }
     }
 }
@@ -420,7 +431,9 @@ impl World {
                 }) {
                     continue;
                 }
-                let candidate = seed.p.distance(a);
+                // Nearby free points compete, so repeated births do not form a grid.
+                let key = seed.id.wrapping_mul(7919) ^ (index as u32 * 1217 + n);
+                let candidate = seed.p.distance(a) + random01(self.visual_seed, key) * 72.;
                 if candidate < score {
                     score = candidate;
                     best = Some((index, a));
@@ -440,9 +453,10 @@ impl World {
                         Seed::new(self.next_id, s.generation + 1, s.size() * 0.78, s.crack);
                     self.next_id += 1;
                     child.phase = Phase::Drifting;
-                    child.p = V::new(s.p.x + (i as f32 - 0.5) * 8., s.p.y, s.p.z);
+                    let drift = random01(self.visual_seed, child.id * 17) - 0.5;
+                    child.p = V::new(s.p.x + drift * 18., s.p.y - 4. * i as f32, s.p.z + drift * 12.);
                     child.start = child.p;
-                    child.velocity = s.velocity.scale(0.35).add(V::new(12., -3., (i as f32 - 0.5) * 8.));
+                    child.velocity = s.velocity.scale(0.35).add(V::new(10. + drift * 8., -3., drift * 16.));
                     child.hooks = [1., 0., 0.];
                     births.push(child);
                 }

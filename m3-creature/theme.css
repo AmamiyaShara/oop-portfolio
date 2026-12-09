@@ -1,26 +1,29 @@
 :root {
   color-scheme: dark;
   font-family: "Microsoft JhengHei", system-ui, sans-serif;
-  --ink: #e2eee9;
-  --muted: #9db8ba;
-  --line: #3c626c;
-  --accent: #78d3bb;
-  --sun: #e8bc79;
+  --ink: #eeeadd;
+  --muted: #aeb8a3;
+  --line: #53635a;
+  --accent: #9bc79d;
+  --sun: #e4be80;
   --daylight: 0.72;
-  background: #152636;
+  background: #192b27;
   color: var(--ink);
 }
 * { box-sizing: border-box; letter-spacing: 0; }
 html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-#stage { position:absolute; inset:76px 0 106px; overflow:hidden; }
-canvas { display:block; touch-action:none; filter:saturate(1.2) contrast(1.04); }
-#stage::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 30% 45% at 74% 20%, rgba(255,197,113,.23), transparent 75%),radial-gradient(ellipse 36% 56% at 43% 65%, rgba(76,217,186,.15), transparent 75%),linear-gradient(0deg,rgba(15,25,48,.17),transparent 42%); mix-blend-mode:screen; }
-.title-block { position:fixed; inset:0 0 auto; height:76px; padding:16px 28px; border-bottom:1px solid var(--line); background:#172b39; z-index:2; }
+#stage { position:absolute; inset:76px 0 106px; overflow:hidden; background:linear-gradient(145deg,#153735 0%,#203c38 39%,#555946 68%,#182d2b 100%); }
+#stage::before { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 34% 53% at 55% 29%,#c6a977 0%,rgba(148,163,114,.45) 41%,transparent 84%),radial-gradient(ellipse 76% 48% at 50% 88%,rgba(19,43,40,.72),transparent); opacity:var(--daylight,.7); }
+canvas { display:block; touch-action:none; filter:saturate(1.12) contrast(1.12); }
+#stage::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 38% 45% at 52% 17%, rgba(231,187,107,.10), transparent 78%),linear-gradient(0deg,rgba(13,27,24,.18),transparent 48%); }
+.title-block { position:fixed; inset:0 0 auto; height:76px; padding:16px 28px; border-bottom:1px solid var(--line); background:#1b2d28; z-index:2; }
 .title-block p { margin:0 0 4px; font:10px/1.3 Consolas,monospace; color:var(--muted); }
 .title-block h1 { font-size:23px; font-weight:500; margin:0; line-height:1.3; }
+.title-block h1 small { margin-left:10px; color:var(--muted); font-size:12px; font-weight:400; letter-spacing:.05em; }
+.camera-hint { position:fixed; right:28px; top:87px; z-index:2; color:var(--muted); font:11px/1.4 Consolas,monospace; pointer-events:none; }
 .readout { position:fixed; top:33px; right:28px; z-index:3; display:flex; align-items:center; gap:8px; font-size:12px; }
 .readout-dot { width:6px; height:6px; background:var(--accent); border-radius:50%; box-shadow:0 0 8px var(--accent); }
-.specimen { position:fixed; left:28px; top:98px; width:190px; padding:12px 0; border-top:2px solid var(--accent); z-index:2; background:rgba(23,43,57,0.91); box-shadow:0 12px 35px #0a1a2866; }
+.specimen { position:fixed; left:28px; top:98px; width:190px; padding:12px 0; border-top:2px solid var(--accent); z-index:2; background:rgba(27,45,40,0.92); box-shadow:0 12px 35px #0c1a1766; }
 .specimen > label { display:block; font-size:10px; color:var(--muted); margin:0 12px 6px; }
 .specimen select { display:block; width:calc(100% - 20px); margin:0 10px; padding:4px 0; border:0; border-bottom:1px solid var(--line); background:transparent; color:var(--ink); font-family:inherit; font-size:12px; line-height:1.5; }
 .specimen > span { display:block; font-size:10px; color:var(--muted); margin:8px 12px; }
@@ -28,7 +31,7 @@ canvas { display:block; touch-action:none; filter:saturate(1.2) contrast(1.04); 
 .specimen dl div { min-width:0; }
 .specimen dt { font-size:10px; color:var(--muted); margin-bottom:3px; }
 .specimen dd { font:17px/1.2 Consolas,monospace; margin:0; color:var(--ink); }
-.controls { position:fixed; inset:auto 0 0; height:106px; z-index:3; background:#172b39; border-top:1px solid var(--line); display:flex; align-items:center; gap:40px; padding:20px 28px; }
+.controls { position:fixed; inset:auto 0 0; height:106px; z-index:3; background:#1b2d28; border-top:1px solid var(--line); display:flex; align-items:center; gap:40px; padding:20px 28px; }
 .control-rows { display:grid; grid-template-columns:1fr 1fr; flex:1; min-width:0; gap:36px; }
 .meter-control { display:grid; grid-template-columns:28px minmax(0,1fr) 28px; gap:12px; align-items:center; min-width:0; font-size:12px; }
 input[type="range"] { width:100%; min-width:0; height:24px; margin:0; appearance:none; background:transparent; cursor:pointer; accent-color:var(--accent); }
@@ -59,6 +62,7 @@ output { font:12px Consolas,monospace; text-align:right; color:var(--accent); }
 .sound-control { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:10px; color:var(--muted); }
 .sound-control button { min-width:58px; padding:3px 5px; border:1px solid #5a8086; border-radius:2px; background:#304751; color:var(--ink); font:10px inherit; cursor:pointer; }
 .sound-control button[aria-pressed="true"] { background:#376c6a; border-color:var(--accent); color:var(--ink); }
+.sound-control #sound-level { display:block; width:18px; height:7px; border:1px solid #5a8086; background:linear-gradient(90deg,var(--accent) var(--sound-level,0%),transparent 0); }
 .sound-control input[type="range"] { width:48px; }
 :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .auto-control input:focus-visible + .switch { outline:2px solid var(--accent); outline-offset:3px; }
@@ -70,10 +74,11 @@ output { font:12px Consolas,monospace; text-align:right; color:var(--accent); }
 @media (max-width:600px) {
   .title-block { height:72px; padding:14px 16px; }
   .title-block h1 { font-size:21px; }
+  .camera-hint { right:14px; top:80px; font-size:10px; }
   .title-block p { font-size:9px; }
   .readout { top:39px; right:16px; font-size:10px; max-width:47%; text-align:right; }
   #stage { top:158px; bottom:178px; }
-  .specimen { top:72px; left:0; width:100%; height:86px; padding:10px 16px; border-top:0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:130px 1fr; gap:4px 12px; background:#172b39; }
+  .specimen { top:72px; left:0; width:100%; height:86px; padding:10px 16px; border-top:0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:130px 1fr; gap:4px 12px; background:#1b2d28; }
   .specimen > label { display:none; }
   .specimen select { grid-column:1; width:100%; margin:0; font-size:11px; align-self:end; }
   .specimen > span { grid-column:1; margin:0; font-size:9px; }

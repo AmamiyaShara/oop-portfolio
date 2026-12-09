@@ -10,6 +10,12 @@ struct App {
     json: String,
     yaw: f32,
     pitch: f32,
+    zoom: f32,
+    pan_x: f32,
+    pan_y: f32,
+    pan_scale: f32,
+    pan_limit: f32,
+    last_focus: u32,
     demo: Option<Seed>,
     demo_time: f32,
     selected: u32,
@@ -21,8 +27,14 @@ impl Default for App {
             world: World::default(),
             draw: Draw::new(),
             json: String::new(),
-            yaw: -0.32,
-            pitch: -0.40,
+            yaw: -0.15,
+            pitch: -0.22,
+            zoom: 1.,
+            pan_x: 0.,
+            pan_y: 0.,
+            pan_scale: 0.9,
+            pan_limit: 160.,
+            last_focus: 0,
             demo: None,
             demo_time: 0.,
             selected: 1,
@@ -40,14 +52,40 @@ pub extern "C" fn reset() {
 pub extern "C" fn orbit(dx: f32, dy: f32) {
     APP.with(|a| {
         let mut a = a.borrow_mut();
-        a.yaw -= dx * 0.008;
-        a.pitch = (a.pitch + dy * 0.006).clamp(-1.15, -0.10);
+        a.yaw = (a.yaw - dx * 0.008).clamp(-0.56, 0.56);
+        a.pitch = (a.pitch + dy * 0.006).clamp(-0.58, -0.12);
     });
+}
+#[no_mangle]
+pub extern "C" fn zoom(delta: f32) {
+    APP.with(|a| {
+        let mut a = a.borrow_mut();
+        a.zoom = (a.zoom * (delta.clamp(-400., 400.) * 0.001).exp()).clamp(0.72, 1.35);
+    });
+}
+#[no_mangle]
+pub extern "C" fn pan(dx: f32, dy: f32) {
+    APP.with(|a| {
+        let mut a = a.borrow_mut();
+        a.pan_x = (a.pan_x - dx.clamp(-200., 200.) * a.pan_scale).clamp(-a.pan_limit, a.pan_limit);
+        a.pan_y = (a.pan_y - dy.clamp(-200., 200.) * a.pan_scale).clamp(-a.pan_limit, a.pan_limit);
+    });
+}
+#[no_mangle]
+pub extern "C" fn set_visual_seed(seed: u32) {
+    APP.with(|a| a.borrow_mut().world.visual_seed = seed.max(1));
 }
 #[no_mangle]
 pub extern "C" fn set_preview(cycle: u32, stage: i32, day: u32) {
     APP.with(|a| {
         let mut a = a.borrow_mut();
+        if stage >= 0 {
+            a.pan_x = 0.;
+            a.pan_y = 0.;
+            a.zoom = 1.;
+            a.yaw = -0.15;
+            a.pitch = -0.22;
+        }
         a.demo = if stage < 0 {
             None
         } else {
@@ -72,6 +110,14 @@ pub extern "C" fn frame(
         let mut app = cell.borrow_mut();
         let a = &mut *app;
         let dt = dt.clamp(0., 0.05);
+        if focus != a.last_focus {
+            a.pan_x = 0.;
+            a.pan_y = 0.;
+            a.zoom = 1.;
+            a.yaw = -0.15;
+            a.pitch = -0.22;
+            a.last_focus = focus;
+        }
         a.selected = selected;
         if a.demo.is_none() {
             let t = a.world.time;
@@ -98,27 +144,34 @@ pub extern "C" fn frame(
                 .find(|s| s.id == selected)
                 .unwrap_or(&a.world.seeds[0])
         });
-        let target = if focus == 2 {
-            V::new(0., 425., 0.)
+        let base_target = if focus == 2 {
+            V::new(0., -270., -210.)
         } else if focus != 0 {
             V::new(seed.p.x, seed.p.y.min(-5.), seed.p.z)
         } else {
-            V::new(0., -70., -25.)
+            V::new(-60., -230., -75.)
         };
         let aspect = (width / height.max(1.)).max(0.1);
         let distance = if focus == 2 {
-            1800_f32.max(2200. / aspect)
+            1500_f32.max(1900. / aspect)
         } else if focus != 0 {
-            (72. * seed.body_size()).max(26.) * (1. / aspect).max(1.)
+            (57. * seed.body_size()).max(23.) * (1. / aspect).max(1.)
         } else {
-            970_f32.max(1100. / aspect)
+            740_f32.max(900. / aspect)
         };
-        a.eye = camera(target, a.yaw, a.pitch, distance);
+        a.pan_scale = (distance * a.zoom * 0.0012).clamp(0.035, 2.2);
+        a.pan_limit = if focus == 1 { 30. } else if focus == 2 { 215. } else { 145. };
+        a.pan_x = a.pan_x.clamp(-a.pan_limit, a.pan_limit);
+        a.pan_y = a.pan_y.clamp(-a.pan_limit, a.pan_limit);
+        let target = base_target.add(V::new(
+            a.pan_x * a.yaw.cos(), a.pan_y, -a.pan_x * a.yaw.sin(),
+        ));
+        a.eye = camera(target, a.yaw, a.pitch, distance * a.zoom);
         let l = a.world.light;
         a.draw.data.clear();
         a.draw.cmd(
             30,
-            &[mix(19., 72., l), mix(25., 95., l), mix(48., 112., l)],
+            &[mix(21., 84., l), mix(31., 91., l), mix(29., 77., l)],
         );
         a.draw.cmd(
             31,
@@ -137,14 +190,14 @@ pub extern "C" fn frame(
         );
         a.draw.cmd(
             33,
-            &[mix(66., 123., l), mix(76., 127., l), mix(103., 143., l)],
+            &[mix(64., 123., l), mix(70., 123., l), mix(66., 109., l)],
         );
         a.draw.cmd(
             34,
             &[
-                mix(118., 247., l),
-                mix(128., 219., l),
-                mix(170., 167., l),
+                mix(82., 181., l),
+                mix(88., 160., l),
+                mix(71., 126., l),
                 -0.5,
                 0.8,
                 -0.4,
@@ -177,8 +230,8 @@ pub extern "C" fn frame(
 impl App {
     fn snapshot(&mut self) {
         self.json.clear();
-        let _=write!(self.json,"{{\"rust\":true,\"preview\":{},\"time\":{},\"wind\":{},\"sunlight\":{},\"eyeY\":{},\"pitch\":{},\"population\":{},\"seeds\":[",
-            self.demo.is_some(),self.world.time,self.world.wind,self.world.light,self.eye.y,self.pitch,
+        let _=write!(self.json,"{{\"rust\":true,\"preview\":{},\"time\":{},\"wind\":{},\"sunlight\":{},\"eyeY\":{},\"yaw\":{},\"pitch\":{},\"zoom\":{},\"panX\":{},\"panY\":{},\"visualSeed\":{},\"population\":{},\"seeds\":[",
+            self.demo.is_some(),self.world.time,self.world.wind,self.world.light,self.eye.y,self.yaw,self.pitch,self.zoom,self.pan_x,self.pan_y,self.world.visual_seed,
             self.world.seeds.iter().filter(|s|s.phase!=Phase::Dead).count());
         for (i, s) in self.world.seeds.iter().enumerate() {
             if i > 0 {
@@ -200,8 +253,8 @@ impl App {
 }
 fn seed_json(json: &mut String, s: &Seed) {
     let habitat = s.habitat.map(|i| i as i32).unwrap_or(-1);
-    let _=write!(json,"{{\"id\":{},\"phase\":\"{}\",\"cycle\":{},\"days\":{},\"nights\":{},\"size\":{},\"growth\":{},\"wilt\":{},\"wings\":{},\"generation\":{},\"habitat\":{},\"offspring\":{},\"x\":{},\"y\":{},\"z\":{}}}",
-        s.id,s.phase.name(),s.cycle,s.days,s.nights,s.size(),s.growth,s.wilt,s.wings,s.generation,habitat,s.offspring,s.p.x,s.p.y,s.p.z);
+    let _=write!(json,"{{\"id\":{},\"phase\":\"{}\",\"cycle\":{},\"days\":{},\"nights\":{},\"size\":{},\"growth\":{},\"wilt\":{},\"wings\":{},\"generation\":{},\"habitat\":{},\"offspring\":{},\"x\":{},\"y\":{},\"z\":{},\"anchorX\":{},\"anchorY\":{}}}",
+        s.id,s.phase.name(),s.cycle,s.days,s.nights,s.size(),s.growth,s.wilt,s.wings,s.generation,habitat,s.offspring,s.p.x,s.p.y,s.p.z,s.anchor.x,s.anchor.y);
 }
 #[no_mangle]
 pub extern "C" fn draw_ptr() -> *const f32 {

@@ -3,21 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>風囊生物 M3 個體</title>
-    <link rel="stylesheet" href="theme.css?v=25" />
+    <title>Power Plant｜風囊生物</title>
+    <link rel="canonical" href="https://amamiyashara.github.io/oop-portfolio/m3-creature/" />
+    <meta name="description" content="Power Plant：在餘留城市風井中，隨光生長、隨風飄散與附著的互動生物。" />
+    <link rel="stylesheet" href="theme.css?v=29" />
     <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
   </head>
   <body>
-    <main id="stage" aria-label="風囊生物 3D 動態草模">
+    <main id="stage" aria-label="Power Plant 風囊生物 3D 動態草模">
       <header class="title-block">
-        <p>RESIDUAL CITY / 餘光花園 · ROOFTOP 01</p>
-        <h1>風囊生物</h1>
+        <p>RESIDUAL CITY / 餘光花園 · 風井</p>
+        <h1>Power Plant <small>風囊生物</small></h1>
       </header>
 
       <section class="readout" aria-live="polite">
         <span class="readout-dot"></span>
         <span id="state-label">載入中</span>
       </section>
+      <p class="camera-hint">左右鍵旋轉 · 中鍵平移 · 滾輪縮放</p>
       <aside class="specimen" aria-label="個體觀察">
         <label for="individual-select">觀察個體</label>
         <select id="individual-select" aria-label="觀察個體"></select>
@@ -25,7 +28,7 @@
         <div class="view-modes" aria-label="視角">
           <label><input type="radio" name="view" id="view-overview" checked /><span>全景</span></label>
           <label><input type="radio" name="view" id="view-individual" /><span>個體</span></label>
-          <label><input type="radio" name="view" id="view-building" /><span>大樓</span></label>
+          <label><input type="radio" name="view" id="view-building" /><span>風井</span></label>
         </div>
         <dl>
           <div><dt>循環</dt><dd id="cycle-value">0 / 7</dd></div>
@@ -106,8 +109,9 @@
           </label>
           <div class="sound-control" role="group" aria-label="聲音控制">
             <button id="sound-toggle" type="button" aria-pressed="false">開啟聲音</button>
+            <span id="sound-level" aria-hidden="true"></span>
             <label for="sound-volume">音量</label>
-            <input id="sound-volume" type="range" min="0" max="100" value="55" aria-label="音量" />
+            <input id="sound-volume" type="range" min="0" max="100" value="70" aria-label="音量" />
           </div>
           <button
             id="reset-button"
@@ -121,7 +125,7 @@
         </div>
       </section>
     </main>
-    <script src="audio.js?v=1"></script>
-    <script src="sketch.js?v=25"></script>
+    <script src="audio.js?v=5"></script>
+    <script src="sketch.js?v=33"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@ let engine;
 let canvas;
 let lastRoster = "";
 let orbitPointer = null;
+let dragMode = "orbit";
 let pointerX = 0, pointerY = 0;
 let snapshot;
 const $ = id => document.getElementById(id);
@@ -16,19 +17,28 @@ const habitatLabels = ["01 / 排風機", "02 / 排風機", "03 / 百葉風口", 
 
 async function setup() {
   const stage = $("stage");
+  setAttributes("alpha", true);
   canvas = createCanvas(stage.clientWidth, stage.clientHeight, WEBGL);
   canvas.parent(stage);
   pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
   noLoop();
   canvas.elt.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.elt.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
+  canvas.elt.addEventListener("wheel", e => {
+    e.preventDefault();
+    if (engine) engine.zoom(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 300 : 1));
+  }, { passive: false });
   canvas.elt.addEventListener("pointerdown", e => {
-    if (e.button !== 0 && e.button !== 2) return;
+    if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+    if (e.button === 1) e.preventDefault();
+    dragMode = e.button === 1 ? "pan" : "orbit";
     orbitPointer = e.pointerId; pointerX = e.clientX; pointerY = e.clientY;
     canvas.elt.setPointerCapture(e.pointerId);
   });
   canvas.elt.addEventListener("pointermove", e => {
     if (e.pointerId !== orbitPointer || !engine) return;
-    engine.orbit(e.clientX - pointerX, e.clientY - pointerY);
+    if (dragMode === "pan") engine.pan(e.clientX - pointerX, e.clientY - pointerY);
+    else engine.orbit(e.clientX - pointerX, e.clientY - pointerY);
     pointerX = e.clientX; pointerY = e.clientY;
   });
   for (const event of ["pointerup", "pointercancel"]) canvas.elt.addEventListener(event, () => orbitPointer = null);
@@ -46,7 +56,7 @@ async function setup() {
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
-    const response = await fetch("pkg/residual_city.wasm?v=24");
+    const response = await fetch("pkg/residual_city.wasm?v=32");
     if (!response.ok) throw Error("WASM " + response.status);
     const bytes = await response.arrayBuffer();
     engine = (await WebAssembly.instantiate(bytes, {})).instance.exports;
@@ -62,6 +72,9 @@ async function setup() {
 function resetSimulation() {
   if (!engine) return;
   engine.reset();
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  engine.set_visual_seed(random[0] || 1);
   $("wind-slider").value = 35; $("sunlight-slider").value = 72;
   $("auto-toggle").checked = true; $("auto-sun-toggle").checked = false;
   $("view-overview").checked = true;
@@ -101,6 +114,7 @@ function draw() {
   executeDrawCommands();
   snapshot = JSON.parse(decoder.decode(new Uint8Array(engine.memory.buffer, engine.state_ptr(), engine.state_len())));
   window.__windSacState = snapshot;
+  $("stage").style.setProperty("--daylight", snapshot.sunlight.toFixed(3));
   window.windSacAudio.update(snapshot);
   updateReadout(snapshot);
 }
@@ -132,7 +146,8 @@ function executeDrawCommands() {
       case 18: vertex(...a); break;
       case 19: endShape(); break;
       case 20: rotate(a[0], [a[1], a[2], a[3]]); break;
-      case 30: background(...a); break;
+      case 21: emissiveMaterial(...a); break;
+      case 30: background(...a, 0); break;
       case 31: perspective(...a); break;
       case 32: camera(...a); break;
       case 33: ambientLight(...a); break;
@@ -164,7 +179,7 @@ function updateReadout(state) {
   $("size-value").textContent = Math.round(s.size * 100) + "%";
   $("life-value").textContent = s.phase === "juvenile" ? s.nights + "/3 夜" : (s.phase === "adult" ? s.days + 1 : s.days) + "/7 天";
   $("population-value").textContent = state.population;
-  $("habitat-value").textContent = s.habitat >= 0 ? habitatLabels[s.habitat] : "屋頂裂縫 / 自然風";
+  $("habitat-value").textContent = s.habitat >= 0 ? habitatLabels[s.habitat] : "樓板裂縫 / 自然風";
   $("wind-value").textContent = Math.round(state.wind * 100);
   $("sunlight-value").textContent = Math.round(state.sunlight * 100);
   if ($("auto-toggle").checked && !state.preview) $("wind-slider").value = Math.round(state.wind * 100);

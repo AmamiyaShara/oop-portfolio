@@ -10,5 +10,16 @@ const assert = require("node:assert/strict");
   assert.equal(state.seeds[0].phase,"soil");
   assert.equal(state.seeds[0].cycle,1);
   assert.equal(state.seeds[0].habitat,-1);
-  console.log("PASS: compiled Rust lifecycle, seek steering, maturation, 7 days, 7 cycles, frame capacity, camera, initial crack seed");
+  const anchors=new Set();
+  for (let seed=1;seed<=5;seed++) {
+    rust.reset();rust.set_visual_seed(seed);rust.test_step(16,1,0.8);
+    const s=JSON.parse(new TextDecoder().decode(new Uint8Array(rust.memory.buffer,rust.state_ptr(),rust.state_len()))).seeds[0];
+    assert.ok(s.habitat>=0,"Seed did not find a frame");
+    anchors.add(`${s.habitat}:${Math.round(s.anchorX)}:${Math.round(s.anchorY)}`);
+  }
+  assert.ok(anchors.size>=2,"Attachment positions did not vary with scene seed");
+  rust.orbit(10000,10000);rust.zoom(-10000);rust.frame(0,1440,900,0.35,0.72,0,0,1,2);
+  const camera=JSON.parse(new TextDecoder().decode(new Uint8Array(rust.memory.buffer,rust.state_ptr(),rust.state_len())));
+  assert.ok(Math.abs(camera.yaw)<=0.56 && camera.pitch>=-0.58 && camera.zoom>=0.72,"Camera limits failed");
+  console.log("PASS: Rust lifecycle, steering, maturation, reproduction, attachment variation, camera limits");
 })().catch(e=>{console.error(e);process.exitCode=1;});
