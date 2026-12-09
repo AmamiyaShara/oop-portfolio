@@ -35,6 +35,14 @@ async function setup() {
   $("wind-slider").addEventListener("input", () => $("auto-toggle").checked = false);
   $("sunlight-slider").addEventListener("input", () => $("auto-sun-toggle").checked = false);
   $("reset-button").addEventListener("click", resetSimulation);
+  $("sound-toggle").addEventListener("click", async () => {
+    try {
+      const enabled = await window.windSacAudio.toggle();
+      $("sound-toggle").textContent = enabled ? "關閉聲音" : "開啟聲音";
+      $("sound-toggle").setAttribute("aria-pressed", String(enabled));
+    } catch (error) { console.error("聲音無法啟動", error); }
+  });
+  $("sound-volume").addEventListener("input", e => window.windSacAudio.setVolume(e.target.value / 100));
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
@@ -59,6 +67,7 @@ function resetSimulation() {
   $("view-overview").checked = true;
   $("preview-cycle").value = "1"; $("preview-stage").value = "-1"; $("preview-day").value = "1";
   lastRoster = "";
+  window.windSacAudio.reset();
   updatePreview();
 }
 
@@ -92,6 +101,7 @@ function draw() {
   executeDrawCommands();
   snapshot = JSON.parse(decoder.decode(new Uint8Array(engine.memory.buffer, engine.state_ptr(), engine.state_len())));
   window.__windSacState = snapshot;
+  window.windSacAudio.update(snapshot);
   updateReadout(snapshot);
 }
 

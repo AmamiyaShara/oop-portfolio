@@ -103,6 +103,11 @@
             <span class="switch" aria-hidden="true"></span>
             <span>自動日照</span>
           </label>
+          <div class="sound-control" role="group" aria-label="聲音控制">
+            <button id="sound-toggle" type="button" aria-pressed="false">開啟聲音</button>
+            <label for="sound-volume">音量</label>
+            <input id="sound-volume" type="range" min="0" max="100" value="55" aria-label="音量" />
+          </div>
           <button
             id="reset-button"
             class="reset-button"
@@ -115,6 +120,7 @@
         </div>
       </section>
     </main>
-    <script src="sketch.js?v=20"></script>
+    <script src="audio.js?v=1"></script>
+    <script src="sketch.js?v=21"></script>
   </body>
 </html>

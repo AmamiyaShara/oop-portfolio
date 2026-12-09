@@ -55,6 +55,10 @@ output { font:12px Consolas,monospace; text-align:right; color:var(--accent); }
 .reset-button { position:relative; width:30px; height:14px; padding:0; background:transparent; color:var(--accent); border:1px solid #9caeac; border-radius:2px; font:12px/1 Consolas,monospace; cursor:pointer; }
 .reset-button::before { content:""; position:absolute; inset:-8px -4px; }
 .reset-button:hover { background:#c4ded6; }
+.sound-control { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:10px; color:var(--muted); }
+.sound-control button { min-width:58px; padding:3px 5px; border:1px solid #9caeac; border-radius:2px; background:#d9e1df; color:var(--ink); font:10px inherit; cursor:pointer; }
+.sound-control button[aria-pressed="true"] { background:#c4ded6; border-color:var(--accent); color:var(--accent); }
+.sound-control input[type="range"] { width:48px; }
 :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .auto-control input:focus-visible + .switch { outline:2px solid var(--accent); outline-offset:3px; }
 @media (max-width:1000px) {
@@ -79,6 +83,8 @@ output { font:12px Consolas,monospace; text-align:right; color:var(--accent); }
   .controls { height:146px; padding:14px 16px; gap:10px; }
   .control-rows { grid-template-columns:1fr; gap:8px; }
   .auto-controls { width:100%; justify-content:space-between; gap:12px; }
+  .sound-control { gap:3px; }
+  .sound-control input[type="range"] { width:34px; }
   .speed-control > span { display:none; }
   .speed-control label span { width:25px; }
   .auto-control { font-size:10px; }
