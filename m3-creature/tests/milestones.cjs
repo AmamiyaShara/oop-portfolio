@@ -12,6 +12,8 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || path.join(process.en
     assert.equal(await page.evaluate(() => __windSacState.population),30);
     assert.ok(await page.evaluate(() => new Set(__windSacState.seeds.map(s => Math.round(s.geneSail*10))).size > 2),"Founder variation missing");
     await page.screenshot({path:path.join(__dirname,"../../m4-population/overview.png")});
+    await page.evaluate(() => { slowFrames = 25; });
+    await page.waitForFunction(() => renderScale <= 0.75);
     const before = await page.evaluate(() => __windSacState.time);
     await page.getByRole("button",{name:"快轉一天"}).click();
     await page.waitForFunction(t => window.__windSacState.time > t + 35,before,{timeout:30000});

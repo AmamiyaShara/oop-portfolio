@@ -1,5 +1,5 @@
 window.POWER_PLANT_MODE = "population";
-window.POWER_PLANT_WASM = "../m3-creature/pkg/residual_city.wasm?v=35";
+window.POWER_PLANT_WASM = "../m3-creature/pkg/residual_city.wasm?v=36";
 window.powerPlantOnState = state => {
   const alive = state.seeds.filter(seed => seed.phase !== "dead");
   const set = (id, value) => { document.getElementById(id).textContent = value; };

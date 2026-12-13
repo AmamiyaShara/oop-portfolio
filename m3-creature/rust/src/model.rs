@@ -406,6 +406,7 @@ pub struct World {
     pub fan: f32,
     pub visual_seed: u32,
     pub population_mode: bool,
+    pub low_quality: bool,
     pub total_births: u32,
     pub total_deaths: u32,
 }
@@ -420,6 +421,7 @@ impl Default for World {
             fan: 0.,
             visual_seed: 1,
             population_mode: false,
+            low_quality: false,
             total_births: 1,
             total_deaths: 0,
         }

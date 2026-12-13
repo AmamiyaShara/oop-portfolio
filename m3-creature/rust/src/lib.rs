@@ -92,6 +92,11 @@ pub extern "C" fn populate() -> u32 {
 }
 
 #[no_mangle]
+pub extern "C" fn set_quality(low: u32) {
+    APP.with(|a| a.borrow_mut().world.low_quality = low != 0);
+}
+
+#[no_mangle]
 pub extern "C" fn fast_forward(seconds: u32, wind: f32, light: f32, auto_wind: u32, auto_sun: u32) -> u32 {
     APP.with(|cell| {
         let mut a = cell.borrow_mut();

@@ -195,7 +195,7 @@ impl Draw {
             }
         }
         for (patch, c) in CRACKS.iter().enumerate() {
-            for blade in 0..16 {
+            for blade in (0..16).step_by(if w.low_quality { 2 } else { 1 }) {
                 let a = blade as f32 * TAU / 16.;
                 let r = 8. + rand(500 + patch as u32 * 31 + blade) * 35.;
                 let p = V::new(c.x + a.cos() * r, -2., c.z + a.sin() * r * 0.8);
@@ -225,13 +225,14 @@ impl Draw {
             self.box_at(V::new(0., beam_y, beam_z), V::new(1010., 12., 12.), iron);
             self.habitat(h, w.fan);
             for side in [-1., 1.] {
+                if w.low_quality && side > 0. { continue; }
                 let root = anchor_at(h, if side < 0. { 0.38 } else { 0.12 });
                 let tip = V::new(root.x + side * 23., root.y + 75. + rand(2100 + h.kind * 2 + if side > 0. { 1 } else { 0 }) * 55., root.z + 14.);
                 self.vine(root, tip, 1.2, leaf, w.time, w.wind);
             }
         }
         // Every hanging plant begins on a real gallery rail.
-        for i in 0..18 {
+        for i in (0..18).step_by(if w.low_quality { 3 } else { 1 }) {
             let side = if i % 2 == 0 { -1. } else { 1. };
             let x = side * 463. + (rand(700 + i) - 0.5) * 195.;
             let tier = (i / 6) as f32;
@@ -246,13 +247,13 @@ impl Draw {
             self.rod(V::new(if side < 0. { -360. } else { 355. }, -4., -370.), root, 3.2, [83., 102., 78.]);
             self.rod(V::new(if side < 0. { -360. } else { 355. }, -535., -370.), crown, 2.3, [83., 102., 78.]);
             self.vine(root, crown, 6., leaf, w.time, w.wind);
-            for branch in 0..7 {
+            for branch in (0..7).step_by(if w.low_quality { 2 } else { 1 }) {
                 let t = 0.15 + branch as f32 * 0.107 + rand(1100 + branch as u32 + if side > 0. { 50 } else { 0 }) * 0.035;
                 let from = root.mix(crown, t);
                 let to = V::new(from.x - side * (85. + branch as f32 * 12.),
                     from.y - 30. - (branch % 3) as f32 * 28., from.z + 45.);
                 self.rod(from, to, 2.8 - branch as f32 * 0.17, [53., 79., 55.]);
-                for leaf_index in 0..4 {
+                for leaf_index in (0..4).step_by(if w.low_quality { 2 } else { 1 }) {
                     let p = from.mix(to, 0.24 + leaf_index as f32 * 0.19 + rand(1200 + branch as u32 * 7 + leaf_index) * 0.09);
                     self.leaf_at(p, (23. + rand(1300 + branch as u32 * 7 + leaf_index) * 16.) * -side, 7. + rand(1400 + leaf_index) * 5., side * 0.45,
                         if leaf_index % 2 == 0 { [105., 169., 93.] } else { [132., 177., 94.] });
@@ -260,7 +261,7 @@ impl Draw {
             }
         }
         // Flowering stems grow out of the two continuous plumbing rails.
-        for i in 0..12 {
+        for i in (0..12).step_by(if w.low_quality { 2 } else { 1 }) {
             let pipe_x = if i < 6 { -360. } else { 355. };
             let x = pipe_x + if i < 6 { 13. } else { -13. };
             let y = -665. + rand(1500 + i) * 630.;
@@ -276,7 +277,7 @@ impl Draw {
             self.glow_ball(V::new(x, y, -343.), 3., V::new(1., 1., 1.), [233., 186., 111.]);
         }
         // Air and seed motes move through the same space as the organisms.
-        for i in 0..28 {
+        for i in (0..28).step_by(if w.low_quality { 2 } else { 1 }) {
             let x = (rand(1600 + i) - 0.5) * 740.;
             let z = (rand(1700 + i) - 0.5) * 610.;
             let y = -32. - (rand(1800 + i) * 460. + w.time * (4. + w.wind * 8.)) % 460.;

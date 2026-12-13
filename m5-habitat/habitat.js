@@ -1,5 +1,5 @@
 window.POWER_PLANT_MODE = "habitat";
-window.POWER_PLANT_WASM = "../m3-creature/pkg/residual_city.wasm?v=35";
+window.POWER_PLANT_WASM = "../m3-creature/pkg/residual_city.wasm?v=36";
 
 (() => {
   let capture = null;

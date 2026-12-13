@@ -6,6 +6,8 @@ let orbitPointer = null;
 let dragMode = "orbit";
 let pointerX = 0, pointerY = 0;
 let snapshot;
+let slowFrames = 0;
+let renderScale = 1;
 const $ = id => document.getElementById(id);
 const decoder = new TextDecoder();
 const phaseLabels = {
@@ -20,7 +22,10 @@ async function setup() {
   setAttributes("alpha", true);
   canvas = createCanvas(stage.clientWidth, stage.clientHeight, WEBGL);
   canvas.parent(stage);
-  pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+  const exhibition = window.POWER_PLANT_MODE === "population" || window.POWER_PLANT_MODE === "habitat";
+  renderScale = Math.min(window.devicePixelRatio || 1, exhibition ? 1 : 2);
+  pixelDensity(renderScale);
+  if (exhibition) frameRate(30);
   noLoop();
   canvas.elt.addEventListener("contextmenu", e => e.preventDefault());
   canvas.elt.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
@@ -57,7 +62,7 @@ async function setup() {
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
-    const response = await fetch(window.POWER_PLANT_WASM || "pkg/residual_city.wasm?v=35");
+    const response = await fetch(window.POWER_PLANT_WASM || "pkg/residual_city.wasm?v=36");
     if (!response.ok) throw Error("WASM " + response.status);
     const bytes = await response.arrayBuffer();
     engine = (await WebAssembly.instantiate(bytes, {})).instance.exports;
@@ -121,6 +126,7 @@ function resetSimulation() {
   crypto.getRandomValues(random);
   engine.set_visual_seed(random[0] || 1);
   if (window.POWER_PLANT_MODE === "population" || window.POWER_PLANT_MODE === "habitat") engine.populate();
+  engine.set_quality(window.POWER_PLANT_MODE === "population" || window.POWER_PLANT_MODE === "habitat" ? 1 : 0);
   $("wind-slider").value = 35; $("sunlight-slider").value = 72;
   $("auto-toggle").checked = true; $("auto-sun-toggle").checked = window.POWER_PLANT_MODE === "habitat";
   $("view-overview").checked = true;
@@ -144,6 +150,18 @@ function updatePreview() {
 
 function draw() {
   if (!engine) return;
+  if (window.POWER_PLANT_MODE === "population" || window.POWER_PLANT_MODE === "habitat") {
+    slowFrames = Math.max(0, slowFrames + (deltaTime > 43 ? 1 : -0.3));
+    if (slowFrames > 24 && renderScale > 0.75) {
+      renderScale = 0.75;
+      pixelDensity(renderScale);
+      slowFrames = 0;
+    } else if (slowFrames > 36 && renderScale > 0.6) {
+      renderScale = 0.6;
+      pixelDensity(renderScale);
+      slowFrames = 0;
+    }
+  }
   const frameArguments = [
     width, height,
     Number($("wind-slider").value) / 100, Number($("sunlight-slider").value) / 100,
