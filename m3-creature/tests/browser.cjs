@@ -76,10 +76,12 @@ const output=process.env.QA_OUTPUT||require("node:os").tmpdir();
     await page.selectOption("#preview-cycle","7");
     await page.selectOption("#preview-day","7");
     await page.waitForTimeout(150);
-    const frozen=await page.evaluate(()=>__windSacState.time);
+    const previewTime=await page.evaluate(()=>__windSacState.time);
+    const previewGrowth=await page.evaluate(()=>__windSacState.observed.growth);
     await shot("flower");
-    await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(()=>__windSacState.time),frozen);
+    await page.waitForTimeout(250);
+    assert.ok(await page.evaluate(t=>__windSacState.time>t,previewTime),"Preview scene must keep moving");
+    assert.notEqual(await page.evaluate(()=>__windSacState.observed.growth),previewGrowth,"Preview flower must animate");
     for(let i=0;i<16;i++){
       await page.selectOption("#preview-stage",String(i));
       await page.waitForTimeout(50);

@@ -45,6 +45,7 @@ async function setup() {
   $("wind-slider").addEventListener("input", () => $("auto-toggle").checked = false);
   $("sunlight-slider").addEventListener("input", () => $("auto-sun-toggle").checked = false);
   $("reset-button").addEventListener("click", resetSimulation);
+  installDemoControls();
   $("sound-toggle").addEventListener("click", async () => {
     try {
       const enabled = await window.windSacAudio.toggle();
@@ -56,7 +57,7 @@ async function setup() {
   for (const id of ["preview-cycle", "preview-stage", "preview-day"]) $(id).addEventListener("change", updatePreview);
   $("resume-button").addEventListener("click", () => { $("preview-stage").value = "-1"; updatePreview(); });
   try {
-    const response = await fetch("pkg/residual_city.wasm?v=32");
+    const response = await fetch(window.POWER_PLANT_WASM || "pkg/residual_city.wasm?v=35");
     if (!response.ok) throw Error("WASM " + response.status);
     const bytes = await response.arrayBuffer();
     engine = (await WebAssembly.instantiate(bytes, {})).instance.exports;
@@ -69,14 +70,59 @@ async function setup() {
   }
 }
 
+function installDemoControls() {
+  const bar = document.createElement("nav");
+  bar.className = "demo-controls";
+  bar.setAttribute("aria-label", "現場展示捷徑");
+  bar.innerHTML = `<span class="demo-caption">現場展示</span>
+    <button type="button" data-preview="0">種子</button>
+    <button type="button" data-preview="4">勾附</button>
+    <button type="button" data-preview="10">開花</button>
+    <button type="button" data-preview="12">繁殖</button>
+    <button type="button" data-live="40">快轉一天</button>
+    <button type="button" data-live="280">快轉七天</button>
+    <button type="button" data-resume>回即時</button>`;
+  $("stage").append(bar);
+  bar.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button || !engine) return;
+    if (button.dataset.preview !== undefined) {
+      $("preview-stage").value = button.dataset.preview;
+      updatePreview();
+      return;
+    }
+    if (button.dataset.resume !== undefined) {
+      $("preview-stage").value = "-1";
+      updatePreview();
+      return;
+    }
+    $("preview-stage").value = "-1";
+    updatePreview();
+    $("auto-sun-toggle").checked = true;
+    $("auto-toggle").checked = true;
+    button.disabled = true;
+    button.textContent = "計算中…";
+    requestAnimationFrame(() => setTimeout(() => {
+      try {
+        engine.fast_forward(Number(button.dataset.live), Number($("wind-slider").value) / 100,
+          Number($("sunlight-slider").value) / 100, 1, 1);
+      } finally {
+        button.textContent = Number(button.dataset.live) === 40 ? "快轉一天" : "快轉七天";
+        button.disabled = false;
+      }
+    }, 0));
+  });
+}
+
 function resetSimulation() {
   if (!engine) return;
   engine.reset();
   const random = new Uint32Array(1);
   crypto.getRandomValues(random);
   engine.set_visual_seed(random[0] || 1);
+  if (window.POWER_PLANT_MODE === "population" || window.POWER_PLANT_MODE === "habitat") engine.populate();
   $("wind-slider").value = 35; $("sunlight-slider").value = 72;
-  $("auto-toggle").checked = true; $("auto-sun-toggle").checked = false;
+  $("auto-toggle").checked = true; $("auto-sun-toggle").checked = window.POWER_PLANT_MODE === "habitat";
   $("view-overview").checked = true;
   $("preview-cycle").value = "1"; $("preview-stage").value = "-1"; $("preview-day").value = "1";
   lastRoster = "";
@@ -117,6 +163,7 @@ function draw() {
   $("stage").style.setProperty("--daylight", snapshot.sunlight.toFixed(3));
   window.windSacAudio.update(snapshot);
   updateReadout(snapshot);
+  window.powerPlantOnState?.(snapshot);
 }
 
 function executeDrawCommands() {

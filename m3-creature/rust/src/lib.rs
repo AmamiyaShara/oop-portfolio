@@ -17,6 +17,9 @@ struct App {
     pan_limit: f32,
     last_focus: u32,
     demo: Option<Seed>,
+    demo_stage: i32,
+    demo_cycle: u32,
+    demo_day: u32,
     demo_time: f32,
     selected: u32,
     eye: V,
@@ -36,6 +39,9 @@ impl Default for App {
             pan_limit: 160.,
             last_focus: 0,
             demo: None,
+            demo_stage: -1,
+            demo_cycle: 1,
+            demo_day: 1,
             demo_time: 0.,
             selected: 1,
             eye: V::default(),
@@ -76,9 +82,40 @@ pub extern "C" fn set_visual_seed(seed: u32) {
     APP.with(|a| a.borrow_mut().world.visual_seed = seed.max(1));
 }
 #[no_mangle]
+pub extern "C" fn populate() -> u32 {
+    APP.with(|a| {
+        let mut a = a.borrow_mut();
+        a.world.populate();
+        a.snapshot();
+        a.world.seeds.len() as u32
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn fast_forward(seconds: u32, wind: f32, light: f32, auto_wind: u32, auto_sun: u32) -> u32 {
+    APP.with(|cell| {
+        let mut a = cell.borrow_mut();
+        if a.demo.is_some() { return 0; }
+        let steps = seconds.min(320) * 20;
+        for _ in 0..steps {
+            let t = a.world.time;
+            let w = if auto_wind != 0 { 0.48 + (t * 0.3).sin() * 0.4 } else { wind.clamp(0., 1.) };
+            let l = if auto_sun != 0 { 0.5 + 0.5 * (t * std::f32::consts::TAU / 40.).cos() } else { light.clamp(0., 1.) };
+            a.world.wind = mix(a.world.wind, w, 1. - (-0.05_f32 * 3.).exp());
+            a.world.light = mix(a.world.light, l, 1. - (-0.05_f32 * 3.).exp());
+            a.world.step(0.05);
+        }
+        a.snapshot();
+        steps
+    })
+}
+#[no_mangle]
 pub extern "C" fn set_preview(cycle: u32, stage: i32, day: u32) {
     APP.with(|a| {
         let mut a = a.borrow_mut();
+        a.demo_stage = stage;
+        a.demo_cycle = cycle;
+        a.demo_day = day;
         if stage >= 0 {
             a.pan_x = 0.;
             a.pan_y = 0.;
@@ -136,6 +173,35 @@ pub extern "C" fn frame(
             a.world.step(dt);
         } else {
             a.demo_time += dt;
+            a.world.time += dt;
+            a.world.fan += dt * 4.;
+            let stage = a.demo_stage as u32;
+            let phase = (a.demo_time * 0.65).sin() * 0.5 + 0.5;
+            let mut s = model::preview(a.demo_cycle, stage, a.demo_day);
+            let breath = (a.demo_time * 2.).sin();
+            if stage == 1 { s.p.y -= phase * 10.; }
+            if stage == 2 { s.hooks[0] = 0.35 + phase * 0.65; }
+            if stage == 3 {
+                s.p.x += (a.demo_time * 0.55).sin() * 32.;
+                s.p.y += (a.demo_time * 0.83).sin() * 12.;
+                s.p.z += (a.demo_time * 0.7).cos() * 18.;
+            }
+            if stage == 4 { s.p = s.p.mix(s.anchor, 0.18 + phase * 0.28); }
+            if (5..=7).contains(&stage) {
+                s.maturity = (s.maturity + breath * 0.035).clamp(0., 1.);
+                s.wings = (s.wings + breath * 0.04).clamp(0., 1.);
+                s.hooks[1] = (s.hooks[1] + breath * 0.04).clamp(0., 1.);
+            }
+            if (8..=11).contains(&stage) {
+                s.growth = (s.growth - 0.12 + breath * 0.12).clamp(0., 1.);
+                if stage == 11 { s.wilt = (s.wilt + breath * 0.09).clamp(0., 1.); }
+            }
+            if stage == 13 { s.wings = (s.wings + breath * 0.05).clamp(0., 1.); }
+            if stage == 14 { s.p = s.p.mix(s.crack, phase * 0.22); }
+            if (5..=13).contains(&stage) { s.p = s.floating_position(0.55, a.demo_time); }
+            a.world.light = if stage == 11 || stage >= 13 { 0.16 + phase * 0.12 } else { 0.73 + phase * 0.18 };
+            a.world.wind = 0.52 + phase * 0.20;
+            a.demo = Some(s);
         }
         let seed = a.demo.as_ref().unwrap_or_else(|| {
             a.world
@@ -212,16 +278,20 @@ pub extern "C" fn frame(
                     child.phase = Phase::Drifting;
                     child.hooks = [1., 0., 0.];
                     child.p = V::new(
-                        s.p.x + 12. + i as f32 * 16.,
-                        s.p.y - 12. - i as f32 * 8.,
-                        s.p.z + 10.,
+                        s.p.x + 12. + i as f32 * 16. + a.demo_time.sin() * 12.,
+                        s.p.y - 12. - i as f32 * 8. + (a.demo_time * 1.3).cos() * 8.,
+                        s.p.z + 10. + (a.demo_time * 0.7).sin() * 9.,
                     );
                     a.draw.seed(&child, 0.5, a.demo_time);
                 }
             }
         } else {
             for s in &a.world.seeds {
-                a.draw.seed(s, a.world.wind, a.world.time);
+                if a.world.population_mode && (focus != 1 || s.id != selected) {
+                    a.draw.seed_colony(s, a.world.wind);
+                } else {
+                    a.draw.seed(s, a.world.wind, a.world.time);
+                }
             }
         }
         a.snapshot();
@@ -230,9 +300,9 @@ pub extern "C" fn frame(
 impl App {
     fn snapshot(&mut self) {
         self.json.clear();
-        let _=write!(self.json,"{{\"rust\":true,\"preview\":{},\"time\":{},\"wind\":{},\"sunlight\":{},\"eyeY\":{},\"yaw\":{},\"pitch\":{},\"zoom\":{},\"panX\":{},\"panY\":{},\"visualSeed\":{},\"population\":{},\"seeds\":[",
+        let _=write!(self.json,"{{\"rust\":true,\"preview\":{},\"time\":{},\"wind\":{},\"sunlight\":{},\"eyeY\":{},\"yaw\":{},\"pitch\":{},\"zoom\":{},\"panX\":{},\"panY\":{},\"visualSeed\":{},\"populationMode\":{},\"population\":{},\"births\":{},\"deaths\":{},\"seeds\":[",
             self.demo.is_some(),self.world.time,self.world.wind,self.world.light,self.eye.y,self.yaw,self.pitch,self.zoom,self.pan_x,self.pan_y,self.world.visual_seed,
-            self.world.seeds.iter().filter(|s|s.phase!=Phase::Dead).count());
+            self.world.population_mode,self.world.seeds.iter().filter(|s|s.phase!=Phase::Dead).count(),self.world.total_births,self.world.total_deaths);
         for (i, s) in self.world.seeds.iter().enumerate() {
             if i > 0 {
                 self.json.push(',');
@@ -253,8 +323,8 @@ impl App {
 }
 fn seed_json(json: &mut String, s: &Seed) {
     let habitat = s.habitat.map(|i| i as i32).unwrap_or(-1);
-    let _=write!(json,"{{\"id\":{},\"phase\":\"{}\",\"cycle\":{},\"days\":{},\"nights\":{},\"size\":{},\"growth\":{},\"wilt\":{},\"wings\":{},\"generation\":{},\"habitat\":{},\"offspring\":{},\"x\":{},\"y\":{},\"z\":{},\"anchorX\":{},\"anchorY\":{}}}",
-        s.id,s.phase.name(),s.cycle,s.days,s.nights,s.size(),s.growth,s.wilt,s.wings,s.generation,habitat,s.offspring,s.p.x,s.p.y,s.p.z,s.anchor.x,s.anchor.y);
+    let _=write!(json,"{{\"id\":{},\"phase\":\"{}\",\"cycle\":{},\"days\":{},\"nights\":{},\"size\":{},\"growth\":{},\"wilt\":{},\"wings\":{},\"generation\":{},\"habitat\":{},\"offspring\":{},\"x\":{},\"y\":{},\"z\":{},\"anchorX\":{},\"anchorY\":{},\"geneSail\":{},\"geneWind\":{},\"genePigment\":{}}}",
+        s.id,s.phase.name(),s.cycle,s.days,s.nights,s.size(),s.growth,s.wilt,s.wings,s.generation,habitat,s.offspring,s.p.x,s.p.y,s.p.z,s.anchor.x,s.anchor.y,s.gene_sail,s.gene_wind,s.gene_pigment);
 }
 #[no_mangle]
 pub extern "C" fn draw_ptr() -> *const f32 {
@@ -387,4 +457,31 @@ pub extern "C" fn check_model() -> u32 {
     advance(&mut steering_seed, 10., 1., 0.7);
     assert!(steering_seed.p.distance(target) < before || steering_seed.phase == Phase::Attaching);
     7
+}
+
+#[no_mangle]
+pub extern "C" fn check_population() -> u32 {
+    let mut world = World::default();
+    world.visual_seed = 247;
+    world.populate();
+    assert_eq!(world.seeds.len(), 30);
+    assert!(world.seeds.iter().any(|s| (s.gene_sail - world.seeds[0].gene_sail).abs() > 0.1));
+    let founders = world.seeds.clone();
+    for i in 30..100 {
+        let mut s = founders[i % founders.len()].clone();
+        s.id = i as u32 + 1;
+        s.phase = Phase::Drifting;
+        s.habitat = None;
+        s.p.x += (i as f32 - 65.) * 9.;
+        s.p.z += ((i % 10) as f32 - 5.) * 11.;
+        world.seeds.push(s);
+    }
+    assert_eq!(world.seeds.len(), 100);
+    for _ in 0..200 {
+        world.wind = 0.65;
+        world.light = 0.8;
+        world.step(0.05);
+    }
+    assert!(world.seeds.iter().all(|s| s.p.x.is_finite() && s.p.y.is_finite() && s.p.z.is_finite()));
+    world.seeds.len() as u32
 }

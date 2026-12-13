@@ -132,6 +132,9 @@ pub struct Seed {
     pub generation: u32,
     pub cycle: u32,
     pub base: f32,
+    pub gene_sail: f32,
+    pub gene_wind: f32,
+    pub gene_pigment: f32,
     pub phase: Phase,
     pub p: V,
     pub start: V,
@@ -161,6 +164,9 @@ impl Seed {
             generation,
             cycle: 1,
             base,
+            gene_sail: 1.,
+            gene_wind: 1.,
+            gene_pigment: 0.,
             phase: Phase::Soil,
             p: crack,
             start: crack,
@@ -253,7 +259,7 @@ impl Seed {
             }
             Phase::Hook => {
                 self.hooks[0] = (self.timer / 4.).min(1.);
-                if self.hooks[0] >= 1. && wind > 0.20 {
+                if self.hooks[0] >= 1. && wind > 0.20 / self.gene_wind {
                     self.enter(Phase::Drifting);
                 }
             }
@@ -272,7 +278,7 @@ impl Seed {
                 // with the current velocity, then limit the steering force.
                 let offset = target.sub(self.p);
                 let distance = offset.magnitude();
-                let max_speed = 28. + wind * 92.;
+                let max_speed = (28. + wind * 92.) * self.gene_wind;
                 let desired_speed = max_speed * (distance / 110.).clamp(0.22, 1.);
                 let desired_velocity = offset.normalized().scale(desired_speed);
                 let steering = desired_velocity
@@ -399,6 +405,9 @@ pub struct World {
     pub light: f32,
     pub fan: f32,
     pub visual_seed: u32,
+    pub population_mode: bool,
+    pub total_births: u32,
+    pub total_deaths: u32,
 }
 impl Default for World {
     fn default() -> Self {
@@ -410,10 +419,43 @@ impl Default for World {
             light: 0.72,
             fan: 0.,
             visual_seed: 1,
+            population_mode: false,
+            total_births: 1,
+            total_deaths: 0,
         }
     }
 }
 impl World {
+    pub fn populate(&mut self) {
+        self.population_mode = true;
+        self.seeds.clear();
+        for (habitat, count) in [8_u32, 8, 8, 6].iter().enumerate() {
+            for j in 0..*count {
+                let id = self.seeds.len() as u32 + 1;
+                let r = |key| random01(self.visual_seed, id.wrapping_mul(97) ^ key);
+                let mut seed = Seed::new(id, 0, 0.67 + r(1) * 0.27, CRACKS[habitat]);
+                seed.gene_sail = 0.72 + r(2) * 0.56;
+                seed.gene_wind = 0.78 + r(3) * 0.44;
+                seed.gene_pigment = r(4) * 2. - 1.;
+                seed.phase = if id % 6 == 0 { Phase::Juvenile } else { Phase::Adult };
+                seed.nights = if seed.phase == Phase::Adult { 3 } else { 2 };
+                seed.maturity = if seed.phase == Phase::Adult { 1. } else { 0.68 };
+                seed.wings = if seed.phase == Phase::Adult { 1. } else { 0.35 };
+                seed.hooks = [1.; 3];
+                seed.days = (r(5) * 5.) as u32;
+                seed.growth = if seed.phase == Phase::Adult { 0.35 + r(6) * 0.65 } else { 0. };
+                seed.habitat = Some(habitat);
+                let t = (j as f32 + 0.5 + (r(7) - 0.5) * 0.3) / *count as f32;
+                seed.anchor = anchor_at(HABITATS[habitat], t);
+                seed.p = seed.floating_position(self.wind, self.time);
+                seed.seen_day = true;
+                self.seeds.push(seed);
+            }
+        }
+        self.next_id = self.seeds.len() as u32 + 1;
+        self.total_births = self.seeds.len() as u32;
+        self.total_deaths = 0;
+    }
     pub fn find_anchor(&self, seed: &Seed) -> Option<(usize, V)> {
         let mut best = None;
         let mut score = f32::MAX;
@@ -446,13 +488,30 @@ impl World {
         self.time += dt;
         self.fan += dt * self.wind * 9.;
         let mut births = Vec::new();
+        let initial_count = self.seeds.iter().filter(|s| s.phase != Phase::Dead).count();
+        let drifting: Vec<(u32, V, V)> = if self.population_mode {
+            self.seeds.iter().filter(|s| s.phase == Phase::Drifting)
+                .map(|s| (s.id, s.p, s.velocity)).collect()
+        } else { Vec::new() };
         for s in &mut self.seeds {
-            if s.update(dt, self.light, self.wind, self.time) {
+            let was_alive = s.phase != Phase::Dead;
+            if self.population_mode && s.phase == Phase::Drifting {
+                s.velocity = s.velocity.add(flock_force(s, &drifting).scale(dt));
+            }
+            let reproduced = s.update(dt, self.light, self.wind, self.time);
+            if was_alive && s.phase == Phase::Dead { self.total_deaths += 1; }
+            if reproduced {
+                if self.population_mode && initial_count + births.len() >= 120 { continue; }
                 for i in 0..2 {
                     let mut child =
                         Seed::new(self.next_id, s.generation + 1, s.size() * 0.78, s.crack);
                     self.next_id += 1;
                     child.phase = Phase::Drifting;
+                    let variation = |key| random01(self.visual_seed, child.id.wrapping_mul(71) ^ key) - 0.5;
+                    child.base *= 1. + variation(11) * 0.10;
+                    child.gene_sail = (s.gene_sail + variation(12) * 0.12).clamp(0.65, 1.35);
+                    child.gene_wind = (s.gene_wind + variation(13) * 0.10).clamp(0.7, 1.3);
+                    child.gene_pigment = (s.gene_pigment + variation(14) * 0.18).clamp(-1., 1.);
                     let drift = random01(self.visual_seed, child.id * 17) - 0.5;
                     child.p = V::new(s.p.x + drift * 18., s.p.y - 4. * i as f32, s.p.z + drift * 12.);
                     child.start = child.p;
@@ -461,6 +520,7 @@ impl World {
                     births.push(child);
                 }
                 s.offspring += 2;
+                self.total_births += 2;
             }
         }
         self.seeds.extend(births);
@@ -477,10 +537,33 @@ impl World {
             }
         }
         // Departed seeds no longer occupy a frame or consume update/render work.
-        if self.seeds.len() > 512 {
+        if self.population_mode && self.seeds.len() > 180 {
+            self.seeds.retain(|s| s.phase != Phase::Dead);
+        } else if self.seeds.len() > 512 {
             self.seeds.retain(|s| s.phase != Phase::Dead || s.id == 1);
         }
     }
+}
+fn flock_force(seed: &Seed, neighbors: &[(u32, V, V)]) -> V {
+    let mut separate = V::default();
+    let mut align = V::default();
+    let mut gather = V::default();
+    let mut count = 0.;
+    for (id, p, velocity) in neighbors {
+        if *id == seed.id { continue; }
+        let d = seed.p.distance(*p);
+        if d > 0.1 && d < 105. {
+            count += 1.;
+            separate = separate.add(seed.p.sub(*p).scale(1. / (d * d).max(1.)));
+            align = align.add(*velocity);
+            gather = gather.add(*p);
+        }
+    }
+    if count == 0. { return V::default(); }
+    let separation = separate.normalized().scale(24.);
+    let alignment = align.scale(1. / count).sub(seed.velocity).limited(11.);
+    let cohesion = gather.scale(1. / count).sub(seed.p).normalized().scale(5.);
+    separation.add(alignment).add(cohesion).limited(32.)
 }
 pub fn anchor_at(h: Habitat, t: f32) -> V {
     if h.kind == 0 {

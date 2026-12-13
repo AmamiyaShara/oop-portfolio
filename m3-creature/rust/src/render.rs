@@ -452,9 +452,9 @@ impl Draw {
         );
         self.scale(8.5 * size * burial, 8.5 * size * burial, 8.5 * size * burial);
         let body = [
-            mix(81., 120., s.wilt),
-            mix(186., 93., s.wilt),
-            mix(143., 75., s.wilt),
+            mix(81., 120., s.wilt) + s.gene_pigment * 27.,
+            mix(186., 93., s.wilt) - s.gene_pigment * 20.,
+            mix(143., 75., s.wilt) + s.gene_pigment * 16.,
         ];
         self.ball(V::default(), 1., V::new(1., 0.52, 0.72), body);
         if s.phase == Phase::Drifting {
@@ -486,7 +486,7 @@ impl Draw {
                 self.at(V::new(0., 0., (i as f32 - 1.) * 0.25));
                 let open = smooth(wind);
                 self.rx(mix(1.0, 0.10, open));
-                self.scale(s.wings, s.wings, s.wings);
+                self.scale(s.wings * s.gene_sail, s.wings * s.gene_sail, s.wings);
                 self.cmd(15, &[]);
                 self.cmd(16, &[129., 220., 184., 185.]);
                 self.cmd(17, &[]);
@@ -572,6 +572,41 @@ impl Draw {
                 );
             }
             self.pop();
+        }
+        self.pop();
+    }
+
+    pub fn seed_colony(&mut self, s: &Seed, wind: f32) {
+        if s.phase == Phase::Dead { return; }
+        let size = s.body_size();
+        if s.habitat.is_some() && !matches!(s.phase, Phase::Falling | Phase::Soil) {
+            self.line(s.p, s.anchor, [94., 142., 111.], 0.55);
+        }
+        self.push();
+        self.at(s.p);
+        self.rz(s.spin);
+        self.scale(8.5 * size, 8.5 * size, 8.5 * size);
+        let body = [
+            mix(81., 120., s.wilt) + s.gene_pigment * 27.,
+            mix(186., 93., s.wilt) - s.gene_pigment * 20.,
+            mix(143., 75., s.wilt) + s.gene_pigment * 16.,
+        ];
+        self.ball(V::default(), 1., V::new(1., 0.52, 0.72), body);
+        if s.wings > 0.05 {
+            for i in 0..3 {
+                self.push();
+                self.rz(i as f32 * TAU / 3.);
+                self.ball(V::new(1.5, 0., 0.), 0.8 * s.wings * s.gene_sail,
+                    V::new(1.6 + wind, 0.23, 0.09), [135., 205., 174.]);
+                self.pop();
+            }
+        }
+        if s.growth > 0.2 {
+            self.rod(V::new(0., -0.4, 0.), V::new(0., -1.35, 0.), 0.03, [93., 152., 83.]);
+            if s.growth > 0.6 {
+                self.ball(V::new(0., -1.45, 0.), 0.42 * s.growth,
+                    V::new(1., 0.8, 0.3), [mix(220., 119., s.wilt), 143., 109.]);
+            }
         }
         self.pop();
     }

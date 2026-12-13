@@ -3,6 +3,12 @@
 > 這是你整學期的作品集 repo：後未來動物園 M0 到 M6 七站的作品、你的 AI 工作流、你的成長紀錄，全部在這裡累積。
 > 課程頁：<https://course.interaction.tw/oop/>（每週進度、各站步驟與截止時間都在課程頁）
 
+## Power Plant 線上作品
+
+- [M3：個體與聲音](https://amamiyashara.github.io/oop-portfolio/m3-creature/)
+- [M4：族群與演化](https://amamiyashara.github.io/oop-portfolio/m4-population/)
+- [M5：棲地與觀眾（期末展示入口）](https://amamiyashara.github.io/oop-portfolio/m5-habitat/)
+
 ## 開工：在自己的筆電上（主要路線）
 
 1. 裝 [GitHub Desktop](https://desktop.github.com/)，用你的 GitHub 帳號登入
